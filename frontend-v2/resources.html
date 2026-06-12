@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>资源管理 - 智能教育知识库</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* ===== Upload Drop Zone ===== */
+    .drop-zone{border:2px dashed #d9d9d9;border-radius:8px;padding:40px 20px;text-align:center;cursor:pointer;transition:all .2s}
+    .drop-zone:hover,.drop-zone.dragover{border-color:#1a73e8;background:#f0f5ff}
+    .drop-zone .dz-icon{font-size:40px;margin-bottom:8px;color:#999}
+    .drop-zone p{color:#888;font-size:13px;margin:4px 0}
+    .drop-zone .dz-link{color:#1a73e8;cursor:pointer}
+    .drop-zone .dz-hint{font-size:12px;color:#bbb}
+
+    /* ===== Selected Files ===== */
+    .sel-files{margin:12px 0}
+    .sel-file{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#f9f9f9;border-radius:6px;margin-bottom:6px;font-size:13px}
+    .sel-file .sf-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .sel-file .sf-size{color:#999;font-size:12px}
+    .sel-file .sf-del{cursor:pointer;color:#999;font-size:16px;line-height:1}
+    .sel-file .sf-del:hover{color:#ea4335}
+
+    /* ===== Timeline ===== */
+    .timeline{padding:8px 0}
+    .tl-item{display:flex;gap:12px;padding:8px 0;position:relative}
+    .tl-item:not(:last-child)::before{content:'';position:absolute;left:15px;top:34px;bottom:-8px;width:2px;background:#e8e8e8}
+    .tl-icon{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+    .tl-icon.ok{background:#e6f7e9;color:#34a853}
+    .tl-icon.run{background:#e8f0fe;color:#1a73e8;animation:pulse 1.2s infinite}
+    .tl-icon.wait{background:#f5f5f5;color:#ccc}
+    .tl-icon.err{background:#fce8e6;color:#ea4335}
+    .tl-body{flex:1}
+    .tl-body .tl-title{font-size:13px;font-weight:500}
+    .tl-body .tl-meta{font-size:12px;color:#999;margin-top:2px}
+
+    /* ===== Import Status ===== */
+    .import-status{display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:8px;margin-bottom:16px;font-size:14px;font-weight:500}
+    .import-status.processing{background:#e8f0fe;color:#1a73e8}
+    .import-status.success{background:#e6f7e9;color:#34a853}
+    .import-status.error{background:#fce8e6;color:#ea4335}
+    .import-result{background:#f9f9f9;border-radius:8px;padding:12px 16px;margin-top:12px;font-size:13px;color:#555;line-height:1.8}
+
+    /* ===== Batch bar ===== */
+    .batch-bar{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:13px;color:#888}
+    .batch-bar .bb-actions{display:flex;gap:8px}
+    .batch-bar .bb-info{margin-right:12px}
+
+    /* ===== Progress bar in table ===== */
+    .progress-mini{width:80px;height:6px;background:#eee;border-radius:3px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:6px}
+    .progress-mini .pm-fill{height:100%;background:#1a73e8;border-radius:3px;transition:width .3s}
+
+    /* ===== Checkbox ===== */
+    .ck-wrap{display:flex;align-items:center}
+    .ck-wrap input[type=checkbox]{width:16px;height:16px;cursor:pointer}
+
+    /* ===== Upload progress ===== */
+    .upload-prog{margin:8px 0}
+    .upload-prog .up-bar{width:100%;height:8px;background:#eee;border-radius:4px;overflow:hidden}
+    .upload-prog .up-fill{height:100%;background:#1a73e8;border-radius:4px;transition:width .3s}
+    .upload-prog .up-text{font-size:12px;color:#888;margin-top:4px}
+  </style>
+</head>
+<body>
+
+<!-- ===== Navbar ===== -->
+<nav class="navbar">
+  <div class="navbar-brand"><span>📚</span> 智能教育知识库</div>
+  <div class="navbar-links">
+    <a href="index.html">智能问答</a>
+    <a href="courses.html">课程介绍</a>
+    <a href="resources.html" class="active">资源管理</a>
+    <a href="dashboard.html">知识库概览</a>
+  </div>
+</nav>
+
+<!-- ===== Main Content ===== -->
+<div class="page-wrap">
+
+  <!-- Page Header -->
+  <div class="page-hd">
+    <h2>📄 资源管理</h2>
+    <div class="actions">
+      <button class="btn btn-primary" onclick="showUploadModal()">📤 上传资源</button>
+      <button class="btn btn-outline" onclick="showBatchUploadModal()">📤 批量上传</button>
+    </div>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="filter-bar">
+    <input class="si" id="searchInput" placeholder="搜索文件名..." oninput="debounceLoad()">
+    <select id="filterType" onchange="loadResources()">
+      <option value="">全部类型</option>
+      <option value="lecture">教学讲义</option>
+      <option value="material">课程资料</option>
+      <option value="project">项目文档</option>
+      <option value="question">题库资源</option>
+    </select>
+    <select id="filterCourse" onchange="loadResources()">
+      <option value="">全部课程</option>
+    </select>
+    <select id="filterStatus" onchange="loadResources()">
+      <option value="">全部状态</option>
+      <option value="completed">已入库</option>
+      <option value="processing">导入中</option>
+      <option value="failed">失败</option>
+      <option value="pending">待处理</option>
+    </select>
+  </div>
+
+  <!-- Stats Summary -->
+  <div class="card" style="padding:12px 16px;display:flex;gap:24px;align-items:center;margin-bottom:16px">
+    <span style="font-size:13px;color:#888" id="summaryInfo">加载中...</span>
+  </div>
+
+  <!-- Resource Table -->
+  <div class="card" style="padding:0">
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:40px"><div class="ck-wrap"><input type="checkbox" id="ckAll" onchange="toggleAll(this)"></div></th>
+            <th>文件名</th>
+            <th style="width:80px">类型</th>
+            <th style="width:100px">课程</th>
+            <th style="width:80px">切片</th>
+            <th style="width:90px">状态</th>
+            <th style="width:160px">操作</th>
+          </tr>
+        </thead>
+        <tbody id="resBody">
+          <tr><td colspan="7" class="empty"><div class="ei">📄</div>加载中...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Batch Actions + Pagination -->
+  <div class="batch-bar">
+    <div class="bb-actions">
+      <span class="bb-info" id="selInfo">已选 0 项</span>
+      <button class="btn btn-danger btn-sm" onclick="batchDelete()" id="btnBatchDel" disabled>批量删除</button>
+      <button class="btn btn-warning btn-sm" onclick="showDelByCourse()" id="btnDelCourse">按课程批量删除</button>
+    </div>
+    <div>
+      <div class="pager" id="pager"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== Upload Modal ===== -->
+<div class="modal-mask" id="uploadModal">
+  <div class="modal" style="width:560px">
+    <div class="modal-hd">
+      <h3 id="uploadModalTitle">📤 上传教学资源</h3>
+      <button class="modal-close" onclick="closeModal('uploadModal')">&times;</button>
+    </div>
+    <div class="modal-bd">
+      <!-- Drop Zone -->
+      <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+        <div class="dz-icon">📤</div>
+        <p>将文件拖拽到此处上传</p>
+        <p>或 <span class="dz-link">点击选择文件</span></p>
+        <p class="dz-hint">支持PDF、Markdown，最大50MB</p>
+      </div>
+      <input type="file" id="fileInput" multiple accept=".pdf,.md,.markdown" style="display:none" onchange="onFileSelect(this.files)">
+
+      <!-- Selected Files -->
+      <div class="sel-files" id="selFiles" style="display:none"></div>
+
+      <!-- Upload Progress -->
+      <div class="upload-prog" id="uploadProg" style="display:none">
+        <div class="up-bar"><div class="up-fill" id="uploadFill" style="width:0"></div></div>
+        <div class="up-text" id="uploadText">准备上传...</div>
+      </div>
+
+      <!-- Form Fields -->
+      <div id="uploadFields">
+        <div class="form-g">
+          <label>资源类型</label>
+          <div class="radio-group">
+            <label><input type="radio" name="resType" value="lecture" checked> 教学讲义</label>
+            <label><input type="radio" name="resType" value="material"> 课程资料</label>
+            <label><input type="radio" name="resType" value="project"> 项目文档</label>
+            <label><input type="radio" name="resType" value="question"> 题库资源</label>
+          </div>
+        </div>
+        <div class="form-g">
+          <label>所属课程</label>
+          <select class="form-select" id="uploadCourse"></select>
+        </div>
+        <div class="form-g">
+          <label>知识点标签 <span style="color:#999">(多个标签用逗号分隔)</span></label>
+          <input class="form-input" id="uploadTags" placeholder="例如: 聚类,降维,PCA">
+        </div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-outline" onclick="closeModal('uploadModal')">取消</button>
+      <button class="btn btn-primary" id="btnUpload" onclick="doUpload()">确认上传</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Import Progress Modal ===== -->
+<div class="modal-mask" id="importModal">
+  <div class="modal" style="width:540px">
+    <div class="modal-hd">
+      <h3>📥 导入进度</h3>
+      <button class="modal-close" onclick="closeImportModal()">&times;</button>
+    </div>
+    <div class="modal-bd" id="importBody">
+      <div class="import-status processing" id="importStatus">
+        <span id="importStatusIcon">⏳</span>
+        <span id="importStatusText">处理中</span>
+      </div>
+      <p style="font-size:14px;font-weight:500;margin-bottom:8px" id="importFileName">-</p>
+      <div class="timeline" id="importTimeline"></div>
+      <div class="import-result" id="importResult" style="display:none"></div>
+    </div>
+    <div class="modal-ft" id="importFooter">
+      <button class="btn btn-outline" onclick="closeImportModal()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Delete by Course Modal ===== -->
+<div class="modal-mask" id="delCourseModal">
+  <div class="modal" style="width:420px">
+    <div class="modal-hd">
+      <h3>⚠️ 按课程批量删除</h3>
+      <button class="modal-close" onclick="closeModal('delCourseModal')">&times;</button>
+    </div>
+    <div class="modal-bd">
+      <div class="form-g">
+        <label>选择课程</label>
+        <select class="form-select" id="delCourseSelect"></select>
+      </div>
+      <p style="color:#ea4335;font-size:13px">⚠️ 此操作将删除该课程下的所有资源及切片，不可恢复！</p>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-outline" onclick="closeModal('delCourseModal')">取消</button>
+      <button class="btn btn-danger" onclick="doDelByCourse()">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+/* ===== State ===== */
+let page = 1, pageSize = 20, total = 0, totalPages = 0;
+let selectedFiles = [];
+let selectedIds = new Set();
+let searchTimer = null;
+let isBatchUpload = false;
+let currentImportEs = null;
+
+/* ===== Init ===== */
+document.addEventListener('DOMContentLoaded', () => {
+  loadCourses();
+  loadResources();
+  initDragDrop();
+});
+
+/* ===== Load Courses ===== */
+async function loadCourses() {
+  try {
+    const d = await api.courses({ page: 1, page_size: 999 });
+    const list = d.list || d || [];
+    // Fill filter dropdown
+    const sel = document.getElementById('filterCourse');
+    list.forEach(c => {
+      const o = document.createElement('option');
+      o.value = c.id || c.name;
+      o.textContent = c.name;
+      sel.appendChild(o);
+    });
+    // Fill upload dropdown
+    const us = document.getElementById('uploadCourse');
+    list.forEach(c => {
+      const o = document.createElement('option');
+      o.value = c.id || c.name;
+      o.textContent = c.name;
+      us.appendChild(o);
+    });
+    // Fill delete by course dropdown
+    const ds = document.getElementById('delCourseSelect');
+    list.forEach(c => {
+      const o = document.createElement('option');
+      o.value = c.id || c.name;
+      o.textContent = c.name;
+      ds.appendChild(o);
+    });
+  } catch (e) {
+    console.error('loadCourses:', e);
+  }
+}
+
+/* ===== Load Resources ===== */
+function debounceLoad() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { page = 1; loadResources(); }, 300);
+}
+
+async function loadResources() {
+  const params = { page, page_size: pageSize };
+  const kw = document.getElementById('searchInput').value.trim();
+  if (kw) params.keyword = kw;
+  const tp = document.getElementById('filterType').value;
+  if (tp) params.type = tp;
+  const cs = document.getElementById('filterCourse').value;
+  if (cs) params.course_id = cs;
+  const st = document.getElementById('filterStatus').value;
+  if (st) params.status = st;
+
+  try {
+    const d = await api.resources(params);
+    const list = d.list || d.items || d || [];
+    total = d.total || list.length;
+    totalPages = Math.ceil(total / pageSize) || 1;
+    document.getElementById('summaryInfo').textContent = `共 ${total} 个资源文件`;
+    renderTable(list);
+    renderPager();
+  } catch (e) {
+    console.error('loadResources:', e);
+    document.getElementById('resBody').innerHTML = `<tr><td colspan="7" class="empty"><div class="ei">❌</div>加载失败：${esc(e.message)}</td></tr>`;
+  }
+}
+
+/* ===== Render Table ===== */
+function renderTable(list) {
+  const tb = document.getElementById('resBody');
+  if (!list.length) {
+    tb.innerHTML = '<tr><td colspan="7" class="empty"><div class="ei">📭</div>暂无资源文件</td></tr>';
+    return;
+  }
+  tb.innerHTML = list.map(r => {
+    const id = r.id || r._id;
+    const checked = selectedIds.has(id) ? 'checked' : '';
+    const status = getStatusBadge(r.status);
+    return `<tr>
+      <td><div class="ck-wrap"><input type="checkbox" ${checked} onchange="toggleOne('${id}',this)"></div></td>
+      <td title="${esc(r.filename)}">📄 ${esc(r.filename)}</td>
+      <td><span class="tag tag-blue">${esc(getTypeName(r.type))}</span></td>
+      <td>${esc(r.course_name || '-')}</td>
+      <td>${r.chunk_count != null ? r.chunk_count : '-'}</td>
+      <td>${status}</td>
+      <td>${getActions(r)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function getTypeName(t) {
+  const m = { lecture: '教学讲义', material: '课程资料', project: '项目文档', question: '题库资源' };
+  return m[t] || t || '-';
+}
+
+function getStatusBadge(s) {
+  switch (s) {
+    case 'completed': return '<span class="dot ok"></span><span style="color:#34a853">已入库</span>';
+    case 'processing': return '<span class="dot run"></span><span style="color:#1a73e8">导入中</span>';
+    case 'failed': return '<span class="dot err"></span><span style="color:#ea4335">失败</span>';
+    default: return '<span class="dot wait"></span><span style="color:#888">待处理</span>';
+  }
+}
+
+function getActions(r) {
+  const id = r.id || r._id;
+  let btns = '';
+  if (r.status === 'processing' || r.task_id) {
+    btns += `<button class="btn btn-sm btn-outline" onclick="viewProgress('${r.task_id || id}')">查看进度</button> `;
+  }
+  if (r.status === 'failed') {
+    btns += `<button class="btn btn-sm btn-warning" onclick="retryImport('${id}')">重试</button> `;
+  }
+  btns += `<button class="btn btn-sm btn-danger" onclick="delRes('${id}')">删除</button>`;
+  return btns;
+}
+
+/* ===== Pagination ===== */
+function renderPager() {
+  const pg = document.getElementById('pager');
+  if (totalPages <= 1) { pg.innerHTML = ''; return; }
+  let h = '';
+  h += `<button ${page <= 1 ? 'disabled' : ''} onclick="goPage(${page - 1})">&lt;</button>`;
+  const start = Math.max(1, page - 3), end = Math.min(totalPages, page + 3);
+  if (start > 1) h += `<button onclick="goPage(1)">1</button><span class="info">...</span>`;
+  for (let i = start; i <= end; i++) {
+    h += `<button class="${i === page ? 'on' : ''}" onclick="goPage(${i})">${i}</button>`;
+  }
+  if (end < totalPages) h += `<span class="info">...</span><button onclick="goPage(${totalPages})">${totalPages}</button>`;
+  h += `<button ${page >= totalPages ? 'disabled' : ''} onclick="goPage(${page + 1})">&gt;</button>`;
+  h += `<span class="info">共 ${total} 个</span>`;
+  pg.innerHTML = h;
+}
+
+function goPage(p) { page = p; loadResources(); }
+
+/* ===== Select / Batch ===== */
+function toggleAll(el) {
+  const cks = document.querySelectorAll('#resBody input[type=checkbox]');
+  cks.forEach(ck => {
+    ck.checked = el.checked;
+    // We need the id; parse from onclick or data attribute
+  });
+  // Simpler: re-scan
+  if (!el.checked) selectedIds.clear();
+  updateSelInfo();
+  loadResources(); // re-render to sync
+}
+
+function toggleOne(id, el) {
+  if (el.checked) selectedIds.add(id); else selectedIds.delete(id);
+  updateSelInfo();
+}
+
+function updateSelInfo() {
+  document.getElementById('selInfo').textContent = `已选 ${selectedIds.size} 项`;
+  document.getElementById('btnBatchDel').disabled = selectedIds.size === 0;
+}
+
+/* ===== Upload Modal ===== */
+function showUploadModal() {
+  isBatchUpload = false;
+  selectedFiles = [];
+  document.getElementById('uploadModalTitle').textContent = '📤 上传教学资源';
+  document.getElementById('fileInput').multiple = false;
+  resetUploadForm();
+  openModal('uploadModal');
+}
+
+function showBatchUploadModal() {
+  isBatchUpload = true;
+  selectedFiles = [];
+  document.getElementById('uploadModalTitle').textContent = '📤 批量上传资源';
+  document.getElementById('fileInput').multiple = true;
+  resetUploadForm();
+  openModal('uploadModal');
+}
+
+function resetUploadForm() {
+  document.getElementById('selFiles').innerHTML = '';
+  document.getElementById('selFiles').style.display = 'none';
+  document.getElementById('uploadProg').style.display = 'none';
+  document.getElementById('uploadFields').style.display = '';
+  document.getElementById('btnUpload').disabled = false;
+  document.getElementById('btnUpload').textContent = '确认上传';
+  document.getElementById('uploadTags').value = '';
+}
+
+/* ===== Drag & Drop ===== */
+function initDragDrop() {
+  const dz = document.getElementById('dropZone');
+  ['dragenter', 'dragover'].forEach(e => {
+    dz.addEventListener(e, ev => { ev.preventDefault(); dz.classList.add('dragover'); });
+  });
+  ['dragleave', 'drop'].forEach(e => {
+    dz.addEventListener(e, ev => { ev.preventDefault(); dz.classList.remove('dragover'); });
+  });
+  dz.addEventListener('drop', ev => {
+    const files = ev.dataTransfer.files;
+    if (files.length) onFileSelect(files);
+  });
+}
+
+function onFileSelect(files) {
+  selectedFiles = Array.from(files).filter(f => {
+    const ext = f.name.toLowerCase();
+    if (!ext.endsWith('.pdf') && !ext.endsWith('.md') && !ext.endsWith('.markdown')) {
+      toast('不支持的文件格式: ' + f.name, 'error');
+      return false;
+    }
+    if (f.size > 50 * 1024 * 1024) {
+      toast('文件超过50MB: ' + f.name, 'error');
+      return false;
+    }
+    return true;
+  });
+  renderSelFiles();
+}
+
+function renderSelFiles() {
+  const c = document.getElementById('selFiles');
+  if (!selectedFiles.length) { c.style.display = 'none'; return; }
+  c.style.display = '';
+  c.innerHTML = selectedFiles.map((f, i) => `
+    <div class="sel-file">
+      <span>📄</span>
+      <span class="sf-name">${esc(f.name)}</span>
+      <span class="sf-size">${fmtSize(f.size)}</span>
+      <span class="sf-del" onclick="removeFile(${i})">&times;</span>
+    </div>
+  `).join('');
+}
+
+function removeFile(i) {
+  selectedFiles.splice(i, 1);
+  renderSelFiles();
+}
+
+/* ===== Do Upload ===== */
+async function doUpload() {
+  if (!selectedFiles.length) { toast('请先选择文件', 'error'); return; }
+
+  const type = document.querySelector('input[name=resType]:checked').value;
+  const courseId = document.getElementById('uploadCourse').value;
+  const tags = document.getElementById('uploadTags').value.trim();
+
+  document.getElementById('btnUpload').disabled = true;
+  document.getElementById('btnUpload').textContent = '上传中...';
+  document.getElementById('uploadProg').style.display = '';
+  document.getElementById('uploadFields').style.display = 'none';
+
+  try {
+    const fd = new FormData();
+    if (isBatchUpload) {
+      selectedFiles.forEach(f => fd.append('files', f));
+    } else {
+      fd.append('file', selectedFiles[0]);
+    }
+    fd.append('type', type);
+    if (courseId) fd.append('course_id', courseId);
+    if (tags) fd.append('tags', tags);
+
+    // Simulate progress
+    const fill = document.getElementById('uploadFill');
+    const text = document.getElementById('uploadText');
+    let prog = 0;
+    const progTimer = setInterval(() => {
+      prog = Math.min(prog + Math.random() * 15, 90);
+      fill.style.width = prog + '%';
+      text.textContent = `上传中... ${Math.round(prog)}%`;
+    }, 300);
+
+    const result = isBatchUpload ? await api.batch(fd) : await api.upload(fd);
+
+    clearInterval(progTimer);
+    fill.style.width = '100%';
+    text.textContent = '上传完成！';
+
+    toast('上传成功！', 'success');
+    closeModal('uploadModal');
+    loadResources();
+
+    // If there's a task_id, show import progress
+    if (result && result.task_id) {
+      setTimeout(() => viewProgress(result.task_id), 500);
+    }
+    // Batch: show tasks
+    if (result && result.tasks && result.tasks.length) {
+      viewProgress(result.tasks[0].task_id);
+    }
+  } catch (e) {
+    toast('上传失败: ' + e.message, 'error');
+    document.getElementById('btnUpload').disabled = false;
+    document.getElementById('btnUpload').textContent = '确认上传';
+    document.getElementById('uploadProg').style.display = 'none';
+    document.getElementById('uploadFields').style.display = '';
+  }
+}
+
+/* ===== Import Progress (SSE) ===== */
+function viewProgress(taskId) {
+  if (currentImportEs) { currentImportEs.close(); currentImportEs = null; }
+
+  openModal('importModal');
+
+  const statusEl = document.getElementById('importStatus');
+  const iconEl = document.getElementById('importStatusIcon');
+  const textEl = document.getElementById('importStatusText');
+  const tl = document.getElementById('importTimeline');
+  const resEl = document.getElementById('importResult');
+  const ft = document.getElementById('importFooter');
+
+  statusEl.className = 'import-status processing';
+  iconEl.textContent = '⏳';
+  textEl.textContent = '处理中';
+  tl.innerHTML = '<div style="text-align:center;color:#999;padding:20px">连接中...</div>';
+  resEl.style.display = 'none';
+  ft.innerHTML = '<button class="btn btn-outline" onclick="closeImportModal()">后台运行</button><button class="btn btn-danger btn-sm" onclick="cancelImport()">取消导入</button>';
+
+  // Node definitions for timeline
+  const nodes = [
+    { key: 'entry', name: '入口分发' },
+    { key: 'convert', name: 'PDF转MD' },
+    { key: 'chunk', name: '文档切块' },
+    { key: 'subject', name: '主体识别' },
+    { key: 'embedding', name: '向量嵌入' },
+    { key: 'storage', name: '数据入库' },
+    { key: 'finish', name: '完成确认' }
+  ];
+
+  let startTime = Date.now();
+
+  // Render initial timeline
+  function renderTimeline(data) {
+    document.getElementById('importFileName').textContent = data.filename || '-';
+    tl.innerHTML = nodes.map(n => {
+      const st = data[n.key] || 'waiting';
+      let iconCls = 'wait', icon = '○';
+      if (st === 'completed' || st === 'done') { iconCls = 'ok'; icon = '✅'; }
+      else if (st === 'processing' || st === 'running') { iconCls = 'run'; icon = '🔄'; }
+      else if (st === 'failed' || st === 'error') { iconCls = 'err'; icon = '❌'; }
+
+      const cost = data[n.key + '_cost'] || data[n.key + '_time'];
+      const costStr = cost != null ? fmtCost(cost) : (st === 'waiting' ? '等待中' : '');
+      const extra = data[n.key + '_error'] ? `<br><span style="color:#ea4335">${esc(data[n.key + '_error'])}</span>` : '';
+
+      return `<div class="tl-item">
+        <div class="tl-icon ${iconCls}">${icon}</div>
+        <div class="tl-body">
+          <div class="tl-title">${n.name}</div>
+          <div class="tl-meta">${costStr}${extra}</div>
+        </div>
+      </div>`;
+    }).join('');
+
+    // Elapsed time
+    const elapsed = data.elapsed || (Date.now() - startTime);
+    const elapsedEl = document.getElementById('elapsedTime');
+    if (elapsedEl) elapsedEl.textContent = fmtCost(elapsed);
+  }
+
+  // Add elapsed time display
+  const elapsedDiv = document.createElement('div');
+  elapsedDiv.style.cssText = 'text-align:right;font-size:12px;color:#888;margin-top:8px';
+  elapsedDiv.innerHTML = '已耗时: <span id="elapsedTime">0s</span>';
+  tl.after(elapsedDiv);
+
+  // Start elapsed timer
+  const elapsedTimer = setInterval(() => {
+    const el = document.getElementById('elapsedTime');
+    if (el) el.textContent = fmtCost(Date.now() - startTime);
+  }, 500);
+
+  // Start SSE
+  currentImportEs = sseImport(taskId, (type, data) => {
+    if (type === 'progress') {
+      renderTimeline(data);
+    } else if (type === 'complete') {
+      clearInterval(elapsedTimer);
+      currentImportEs = null;
+
+      statusEl.className = 'import-status success';
+      iconEl.textContent = '✅';
+      textEl.textContent = '导入成功';
+      renderTimeline(data);
+
+      resEl.style.display = '';
+      const cost = data.total_time || data.elapsed || (Date.now() - startTime);
+      const chunks = data.chunk_count || data.chunks || '-';
+      const subject = data.subject || data.course_name || '-';
+      resEl.innerHTML = `总耗时: <b>${fmtCost(cost)}</b> &nbsp;|&nbsp; 入库切片: <b>${chunks}个</b> &nbsp;|&nbsp; 主体: <b>${esc(subject)}</b>`;
+
+      ft.innerHTML = '<button class="btn btn-primary" onclick="closeImportModal();loadResources()">完成</button>';
+    } else if (type === 'error') {
+      clearInterval(elapsedTimer);
+      currentImportEs = null;
+
+      statusEl.className = 'import-status error';
+      iconEl.textContent = '❌';
+      textEl.textContent = '导入失败';
+
+      resEl.style.display = '';
+      resEl.innerHTML = `<span style="color:#ea4335">错误: ${esc(data.message || '未知错误')}</span>`;
+
+      ft.innerHTML = `<button class="btn btn-warning" onclick="retryImport('${taskId}')">重试</button><button class="btn btn-outline" onclick="closeImportModal()">关闭</button>`;
+    }
+  });
+}
+
+function cancelImport() {
+  if (currentImportEs) { currentImportEs.close(); currentImportEs = null; }
+  closeImportModal();
+  toast('已取消导入', 'info');
+}
+
+function closeImportModal() {
+  if (currentImportEs) { currentImportEs.close(); currentImportEs = null; }
+  closeModal('importModal');
+  loadResources();
+}
+
+/* ===== Retry Import ===== */
+async function retryImport(id) {
+  try {
+    const fd = new FormData();
+    fd.append('resource_id', id);
+    const result = await api.upload(fd);
+    if (result && result.task_id) viewProgress(result.task_id);
+    else toast('重试已提交', 'success');
+  } catch (e) {
+    toast('重试失败: ' + e.message, 'error');
+  }
+}
+
+/* ===== Delete Single ===== */
+async function delRes(id) {
+  if (!confirm('确认删除该资源？')) return;
+  try {
+    await api.delRes(id);
+    toast('删除成功', 'success');
+    selectedIds.delete(id);
+    updateSelInfo();
+    loadResources();
+  } catch (e) {
+    toast('删除失败: ' + e.message, 'error');
+  }
+}
+
+/* ===== Batch Delete ===== */
+async function batchDelete() {
+  if (!selectedIds.size) return;
+  if (!confirm(`确认删除选中的 ${selectedIds.size} 个资源？`)) return;
+  try {
+    for (const id of selectedIds) {
+      await api.delRes(id);
+    }
+    toast('批量删除成功', 'success');
+    selectedIds.clear();
+    updateSelInfo();
+    loadResources();
+  } catch (e) {
+    toast('批量删除失败: ' + e.message, 'error');
+  }
+}
+
+/* ===== Delete by Course ===== */
+function showDelByCourse() {
+  openModal('delCourseModal');
+}
+
+async function doDelByCourse() {
+  const courseId = document.getElementById('delCourseSelect').value;
+  if (!courseId) { toast('请选择课程', 'error'); return; }
+  try {
+    await api.delByCourse({ course_id: courseId });
+    toast('按课程删除成功', 'success');
+    closeModal('delCourseModal');
+    loadResources();
+  } catch (e) {
+    toast('删除失败: ' + e.message, 'error');
+  }
+}
+
+/* ===== Modal Helpers ===== */
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+</script>
+</body>
+</html>

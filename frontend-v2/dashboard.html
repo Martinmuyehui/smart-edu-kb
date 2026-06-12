@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>知识库概览 - 智能教育知识库</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; background: #f5f7fa; }
+.navbar { display: flex; align-items: center; padding: 0 24px; height: 56px; background: #fff; border-bottom: 1px solid #e8e8e8; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+.navbar-brand { font-size: 18px; font-weight: 700; color: #1a1a1a; margin-right: 40px; white-space: nowrap; }
+.navbar-brand span { margin-right: 6px; }
+.navbar-links { display: flex; gap: 4px; }
+.navbar-links a { padding: 8px 16px; border-radius: 6px; text-decoration: none; color: #555; font-size: 14px; transition: all 0.2s; }
+.navbar-links a:hover { background: #f0f2f5; color: #333; }
+.navbar-links a.active { background: #e6f4ff; color: #1677ff; font-weight: 500; }
+.container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+/* 顶部数据卡片 */
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+.stat-card { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); text-align: center; }
+.stat-card .icon { font-size: 28px; margin-bottom: 8px; }
+.stat-card .value { font-size: 32px; font-weight: 700; color: #202124; }
+.stat-card .label { font-size: 14px; color: #5f6368; margin-top: 4px; }
+
+/* 主内容区双栏布局 */
+.main-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+.panel { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 20px; }
+.panel-title { font-size: 16px; font-weight: 600; color: #202124; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid #e8eaed; }
+
+/* CSS柱状图 */
+.bar-chart { display: flex; flex-direction: column; gap: 12px; }
+.bar-row { display: flex; align-items: center; gap: 12px; }
+.bar-label { width: 80px; font-size: 13px; color: #5f6368; text-align: right; flex-shrink: 0; }
+.bar-track { flex: 1; height: 24px; background: #f1f3f4; border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; font-size: 12px; color: #fff; font-weight: 500; min-width: 36px; }
+.bar-count { width: 48px; font-size: 13px; color: #5f6368; text-align: right; flex-shrink: 0; }
+
+/* 排行列表 */
+.rank-list { list-style: none; padding: 0; margin: 0; }
+.rank-list li { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid #f1f3f4; font-size: 14px; }
+.rank-list li:last-child { border-bottom: none; }
+.rank-num { width: 32px; font-size: 18px; text-align: center; margin-right: 12px; }
+.rank-name { flex: 1; color: #202124; }
+.rank-count { color: #5f6368; font-size: 13px; }
+
+/* 导入记录表格 */
+.import-table { width: 100%; border-collapse: collapse; }
+.import-table th { text-align: left; font-size: 13px; color: #5f6368; font-weight: 500; padding: 8px 12px; border-bottom: 1px solid #e8eaed; }
+.import-table td { padding: 10px 12px; font-size: 14px; color: #202124; border-bottom: 1px solid #f1f3f4; }
+.import-table .status-success { color: #34a853; }
+.import-table .status-fail { color: #ea4335; }
+.storage-info { margin-top: 12px; font-size: 13px; color: #5f6368; text-align: right; }
+
+.loading { text-align: center; padding: 40px; color: #5f6368; }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-brand"><span>📚</span> 智能教育知识库</div>
+  <div class="navbar-links">
+    <a href="index.html">智能问答</a>
+    <a href="courses.html">课程介绍</a>
+    <a href="resources.html">资源管理</a>
+    <a href="dashboard.html" class="active">知识库概览</a>
+  </div>
+</nav>
+
+<div class="container">
+  <!-- 顶部数据卡片 -->
+  <div class="stats-row" id="statsCards">
+    <div class="stat-card">
+      <div class="icon">📚</div>
+      <div class="value" id="statCourses">--</div>
+      <div class="label">课程总数</div>
+    </div>
+    <div class="stat-card">
+      <div class="icon">📄</div>
+      <div class="value" id="statResources">--</div>
+      <div class="label">资源文件</div>
+    </div>
+    <div class="stat-card">
+      <div class="icon">🧩</div>
+      <div class="value" id="statChunks">--</div>
+      <div class="label">知识切片</div>
+    </div>
+    <div class="stat-card">
+      <div class="icon">📝</div>
+      <div class="value" id="statQuestions">--</div>
+      <div class="label">题库题目</div>
+    </div>
+  </div>
+
+  <!-- 双栏区域 -->
+  <div class="main-row">
+    <div>
+      <!-- 按资源类型分布 -->
+      <div class="panel">
+        <div class="panel-title">按资源类型分布</div>
+        <div class="bar-chart" id="resourceTypeChart"><div class="loading">加载中...</div></div>
+      </div>
+      <!-- 按课程切片分布 -->
+      <div class="panel">
+        <div class="panel-title">按课程切片分布</div>
+        <div class="bar-chart" id="chunksByCourseChart"><div class="loading">加载中...</div></div>
+      </div>
+    </div>
+    <!-- 课程资源排行 -->
+    <div class="panel">
+      <div class="panel-title">课程资源排行</div>
+      <ul class="rank-list" id="courseRankList"><div class="loading">加载中...</div></ul>
+    </div>
+  </div>
+
+  <!-- 最近导入记录 -->
+  <div class="panel">
+    <div class="panel-title">最近导入记录</div>
+    <table class="import-table">
+      <thead>
+        <tr><th>时间</th><th>文件名</th><th>切片数</th><th>状态</th></tr>
+      </thead>
+      <tbody id="importTableBody">
+        <tr><td colspan="4" class="loading">加载中...</td></tr>
+      </tbody>
+    </table>
+    <div class="storage-info" id="storageInfo"></div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+const TYPE_COLORS = {
+  '课程资料': '#1a73e8',
+  '教学讲义': '#34a853',
+  '项目文档': '#fbbc04',
+  '题库资源': '#ea4335'
+};
+
+function fmt(n) {
+  if (n == null) return '--';
+  return Number(n).toLocaleString('zh-CN');
+}
+
+function renderBarChart(containerId, data, labelKey, countKey, colorMap) {
+  const el = document.getElementById(containerId);
+  if (!data || !data.length) { el.innerHTML = '<div style="color:#5f6368;font-size:14px">暂无数据</div>'; return; }
+  const max = Math.max(...data.map(d => d[countKey] || 0));
+  el.innerHTML = data.map(d => {
+    const val = d[countKey] || 0;
+    const pct = max > 0 ? Math.max((val / max) * 100, 8) : 8;
+    const name = d[labelKey] || '未知';
+    const color = colorMap ? (colorMap[name] || '#1a73e8') : '#1a73e8';
+    return `<div class="bar-row">
+      <div class="bar-label">${name}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color}">${val}</div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderRankList(data) {
+  const el = document.getElementById('courseRankList');
+  if (!data || !data.length) { el.innerHTML = '<div style="color:#5f6368;font-size:14px">暂无数据</div>'; return; }
+  const medals = ['🥇', '🥈', '🥉'];
+  el.innerHTML = data.slice(0, 10).map((d, i) => {
+    const medal = i < 3 ? medals[i] : `<span style="color:#5f6368">${i + 1}</span>`;
+    return `<li>
+      <div class="rank-num">${medal}</div>
+      <div class="rank-name">${d.course_name || d.name || '未知课程'}</div>
+      <div class="rank-count">${fmt(d.chunks || d.count)} 片</div>
+    </li>`;
+  }).join('');
+}
+
+function renderImports(data, storageMb) {
+  const el = document.getElementById('importTableBody');
+  if (!data || !data.length) { el.innerHTML = '<tr><td colspan="4" style="color:#5f6368">暂无导入记录</td></tr>'; return; }
+  el.innerHTML = data.map(r => {
+    const statusClass = r.status === '成功' || r.status === 'success' ? 'status-success' : 'status-fail';
+    const statusText = r.status === '成功' || r.status === 'success' ? '✅ 成功' : '❌ 失败';
+    const slices = r.chunks != null ? fmt(r.chunks) : '--';
+    return `<tr>
+      <td>${r.time || r.imported_at || '--'}</td>
+      <td>${r.filename || r.file_name || '--'}</td>
+      <td>${slices}</td>
+      <td class="${statusClass}">${statusText}</td>
+    </tr>`;
+  }).join('');
+  if (storageMb != null) {
+    document.getElementById('storageInfo').textContent = '存储用量: ' + fmt(storageMb) + ' MB';
+  }
+}
+
+async function loadDashboard() {
+  try {
+    const stats = await api.stats();
+    // 顶部卡片
+    document.getElementById('statCourses').textContent = fmt(stats.total_courses);
+    document.getElementById('statResources').textContent = fmt(stats.total_resources);
+    document.getElementById('statChunks').textContent = fmt(stats.total_chunks);
+    document.getElementById('statQuestions').textContent = fmt(stats.total_questions);
+    // 资源类型分布
+    if (stats.resource_by_type) {
+      renderBarChart('resourceTypeChart', stats.resource_by_type, 'type', 'count', TYPE_COLORS);
+    }
+    // 课程切片分布
+    if (stats.chunks_by_course) {
+      renderBarChart('chunksByCourseChart', stats.chunks_by_course, 'course_name', 'chunks', null);
+      renderRankList(stats.chunks_by_course);
+    }
+    // 导入记录
+    renderImports(stats.recent_imports, stats.storage_used_mb);
+  } catch (err) {
+    console.error('加载概览数据失败:', err);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', loadDashboard);
+</script>
+</body>
+</html>

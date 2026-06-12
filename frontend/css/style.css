@@ -1,0 +1,123 @@
+/* ========== 全局重置 ========== */
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;font-size:14px;color:#333;background:#f0f2f5}
+a{color:#4a90d9;text-decoration:none}
+a:hover{text-decoration:underline}
+ul{list-style:none}
+
+/* ========== 顶部导航 ========== */
+.navbar{display:flex;align-items:center;height:56px;background:#fff;border-bottom:1px solid #e8e8e8;padding:0 24px;position:sticky;top:0;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.navbar .logo{font-size:18px;font-weight:700;color:#1a73e8;margin-right:32px;white-space:nowrap}
+.navbar .logo i{margin-right:6px}
+.navbar .nav-links{display:flex;gap:4px}
+.navbar .nav-links a{padding:8px 16px;border-radius:6px;color:#555;font-size:14px;transition:all .2s}
+.navbar .nav-links a:hover{background:#f0f5ff;color:#1a73e8;text-decoration:none}
+.navbar .nav-links a.active{background:#e8f0fe;color:#1a73e8;font-weight:600}
+
+/* ========== 通用容器 ========== */
+.page-container{max-width:1400px;margin:0 auto;padding:20px 24px}
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.page-header h2{font-size:20px;font-weight:600}
+.page-header .actions{display:flex;gap:8px}
+
+/* ========== 按钮 ========== */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border:none;border-radius:6px;font-size:13px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.btn:hover{opacity:.85}
+.btn-primary{background:#1a73e8;color:#fff}
+.btn-success{background:#34a853;color:#fff}
+.btn-danger{background:#ea4335;color:#fff}
+.btn-warning{background:#fbbc04;color:#333}
+.btn-outline{background:#fff;color:#555;border:1px solid #d9d9d9}
+.btn-outline:hover{border-color:#1a73e8;color:#1a73e8}
+.btn-sm{padding:5px 12px;font-size:12px}
+.btn-lg{padding:10px 24px;font-size:15px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* ========== 表单 ========== */
+.form-group{margin-bottom:16px}
+.form-group label{display:block;margin-bottom:6px;font-size:13px;font-weight:500;color:#555}
+.form-input,.form-select,.form-textarea{width:100%;padding:8px 12px;border:1px solid #d9d9d9;border-radius:6px;font-size:14px;transition:border-color .2s}
+.form-input:focus,.form-select:focus,.form-textarea:focus{outline:none;border-color:#1a73e8;box-shadow:0 0 0 2px rgba(26,115,232,.15)}
+.form-textarea{resize:vertical;min-height:80px;font-family:inherit}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-radio-group{display:flex;gap:16px;flex-wrap:wrap}
+.form-radio-group label{display:flex;align-items:center;gap:4px;font-weight:400;cursor:pointer}
+
+/* ========== 卡片 ========== */
+.card{background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:20px;margin-bottom:16px}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #f0f0f0}
+.card-header h3{font-size:16px;font-weight:600}
+
+/* ========== 统计卡片 ========== */
+.stat-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.stat-card{background:#fff;border-radius:8px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.08);text-align:center}
+.stat-card .stat-icon{font-size:28px;margin-bottom:8px}
+.stat-card .stat-value{font-size:28px;font-weight:700;color:#1a73e8}
+.stat-card .stat-label{font-size:13px;color:#888;margin-top:4px}
+
+/* ========== 表格 ========== */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+table th,table td{padding:10px 12px;text-align:left;border-bottom:1px solid #f0f0f0;font-size:13px}
+table th{background:#fafafa;font-weight:600;color:#555;white-space:nowrap}
+table tr:hover{background:#f9fbff}
+table .ops{display:flex;gap:4px}
+
+/* ========== 标签 ========== */
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;margin:2px}
+.tag-blue{background:#e8f0fe;color:#1a73e8}
+.tag-green{background:#e6f7e9;color:#34a853}
+.tag-orange{background:#fef7e0;color:#e37400}
+.tag-red{background:#fce8e6;color:#ea4335}
+.tag-gray{background:#f0f0f0;color:#888}
+
+/* ========== 状态指示 ========== */
+.status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.status-dot.success{background:#34a853}
+.status-dot.running{background:#1a73e8;animation:pulse 1.2s infinite}
+.status-dot.pending{background:#d9d9d9}
+.status-dot.failed{background:#ea4335}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ========== 弹窗 ========== */
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:1000;display:none;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:12px;width:560px;max-width:90vw;max-height:85vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.18)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid #f0f0f0}
+.modal-header h3{font-size:16px;font-weight:600}
+.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:#999;padding:4px 8px}
+.modal-close:hover{color:#333}
+.modal-body{padding:20px 24px}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 24px;border-top:1px solid #f0f0f0}
+
+/* ========== 分页 ========== */
+.pagination{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:16px}
+.pagination button{padding:6px 12px;border:1px solid #d9d9d9;background:#fff;border-radius:4px;cursor:pointer;font-size:13px}
+.pagination button:hover{border-color:#1a73e8;color:#1a73e8}
+.pagination button.active{background:#1a73e8;color:#fff;border-color:#1a73e8}
+.pagination button:disabled{opacity:.4;cursor:not-allowed}
+.pagination .page-info{font-size:13px;color:#888;margin:0 8px}
+
+/* ========== 筛选栏 ========== */
+.filter-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;background:#fff;border-radius:8px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.filter-bar .search-input{flex:1;min-width:200px;padding:7px 12px;border:1px solid #d9d9d9;border-radius:6px;font-size:13px}
+.filter-bar .search-input:focus{outline:none;border-color:#1a73e8}
+.filter-bar select{padding:7px 12px;border:1px solid #d9d9d9;border-radius:6px;font-size:13px;background:#fff}
+
+/* ========== 空状态 ========== */
+.empty-state{text-align:center;padding:60px 20px;color:#aaa}
+.empty-state .empty-icon{font-size:48px;margin-bottom:12px}
+.empty-state p{font-size:14px}
+
+/* ========== Toast提示 ========== */
+.toast-container{position:fixed;top:64px;right:24px;z-index:2000;display:flex;flex-direction:column;gap:8px}
+.toast{padding:10px 20px;border-radius:6px;color:#fff;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,.15);animation:slideIn .3s ease}
+.toast.success{background:#34a853}
+.toast.error{background:#ea4335}
+.toast.info{background:#1a73e8}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* ========== 加载动画 ========== */
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-overlay{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;z-index:10;border-radius:8px}

@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能教育知识库 - 智能问答</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif; height: 100vh; display: flex; flex-direction: column; background: #f0f2f5; color: #333; }
+
+        /* Navbar */
+        .navbar { display: flex; align-items: center; padding: 0 24px; height: 56px; background: #fff; border-bottom: 1px solid #e8e8e8; box-shadow: 0 1px 4px rgba(0,0,0,0.06); z-index: 10; }
+        .navbar-brand { font-size: 18px; font-weight: 700; color: #1a1a1a; margin-right: 40px; white-space: nowrap; }
+        .navbar-brand span { margin-right: 6px; }
+        .navbar-links { display: flex; gap: 4px; }
+        .navbar-links a { padding: 8px 16px; border-radius: 6px; text-decoration: none; color: #555; font-size: 14px; transition: all 0.2s; }
+        .navbar-links a:hover { background: #f0f2f5; color: #333; }
+        .navbar-links a.active { background: #e6f4ff; color: #1677ff; font-weight: 500; }
+
+        /* Main layout */
+        .main-layout { display: flex; flex: 1; overflow: hidden; }
+
+        /* Sidebar */
+        .sidebar { width: 240px; min-width: 240px; background: #fff; border-right: 1px solid #e8e8e8; display: flex; flex-direction: column; overflow: hidden; }
+        .sidebar-header { padding: 16px; border-bottom: 1px solid #f0f0f0; }
+        .btn-new-chat { width: 100%; padding: 10px 16px; background: #1677ff; color: #fff; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.2s; }
+        .btn-new-chat:hover { background: #0958d9; }
+        .sidebar-label { padding: 12px 16px 8px; font-size: 12px; color: #999; border-bottom: 1px solid #f0f0f0; }
+        .session-list { flex: 1; overflow-y: auto; padding: 8px; }
+        .session-item { padding: 10px 12px; border-radius: 8px; cursor: pointer; margin-bottom: 4px; transition: background 0.15s; }
+        .session-item:hover { background: #f5f5f5; }
+        .session-item.active { background: #e6f4ff; }
+        .session-item .session-title { font-size: 13px; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .session-item .session-time { font-size: 11px; color: #bbb; margin-top: 4px; }
+        .session-item .session-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+        .session-item.active .session-dot { background: #1677ff; }
+        .session-item .session-dot.inactive { background: #d9d9d9; }
+        .sidebar-footer { padding: 12px 16px; border-top: 1px solid #f0f0f0; }
+        .btn-clear { width: 100%; padding: 8px; background: none; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 13px; color: #999; cursor: pointer; transition: all 0.2s; }
+        .btn-clear:hover { border-color: #ff4d4f; color: #ff4d4f; }
+
+        /* Chat area */
+        .chat-container { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .messages-area { flex: 1; overflow-y: auto; padding: 24px; }
+
+        /* Welcome state */
+        .welcome-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; }
+        .welcome-icon { font-size: 48px; margin-bottom: 16px; }
+        .welcome-title { font-size: 22px; font-weight: 600; color: #1a1a1a; margin-bottom: 12px; }
+        .welcome-subtitle { font-size: 14px; color: #888; margin-bottom: 24px; }
+        .welcome-suggestions { display: flex; flex-direction: column; gap: 10px; align-items: center; margin-bottom: 32px; }
+        .welcome-suggestions .suggestion { padding: 10px 20px; background: #fff; border: 1px solid #e8e8e8; border-radius: 20px; font-size: 14px; color: #555; cursor: pointer; transition: all 0.2s; max-width: 320px; }
+        .welcome-suggestions .suggestion:hover { border-color: #1677ff; color: #1677ff; background: #f0f7ff; }
+        .query-types { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+        .query-type-tag { padding: 6px 14px; background: #f5f5f5; border-radius: 14px; font-size: 12px; color: #666; cursor: pointer; transition: all 0.2s; }
+        .query-type-tag:hover { background: #e6f4ff; color: #1677ff; }
+
+        /* Messages */
+        .message { display: flex; margin-bottom: 20px; }
+        .message.user { justify-content: flex-end; }
+        .message.system { justify-content: flex-start; }
+        .message-bubble { max-width: 75%; padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.7; word-break: break-word; }
+        .message.user .message-bubble { background: #1677ff; color: #fff; border-bottom-right-radius: 4px; }
+        .message.system .message-bubble { background: #fff; color: #333; border: 1px solid #e8e8e8; border-bottom-left-radius: 4px; }
+
+        /* Progress bar */
+        .retrieval-progress { background: #f9f9f9; border: 1px solid #e8e8e8; border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; font-size: 13px; color: #666; }
+        .progress-step { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+        .progress-step:last-child { margin-bottom: 0; }
+        .progress-meta { font-size: 12px; color: #999; margin-top: 6px; padding-top: 6px; border-top: 1px solid #f0f0f0; }
+
+        /* Answer sections */
+        .answer-section { margin-top: 8px; }
+        .answer-text { white-space: pre-wrap; }
+        .answer-label { font-weight: 600; color: #1677ff; margin-top: 12px; margin-bottom: 4px; }
+        .answer-label:first-child { margin-top: 0; }
+
+        /* Sources */
+        .sources-area { margin-top: 12px; padding-top: 12px; border-top: 1px solid #f0f0f0; }
+        .sources-title { font-size: 13px; font-weight: 600; color: #666; margin-bottom: 8px; }
+        .source-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #888; padding: 4px 0; }
+        .source-item .source-icon { font-size: 14px; }
+
+        /* Images */
+        .images-area { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+        .images-area img { max-width: 200px; max-height: 160px; border-radius: 6px; border: 1px solid #e8e8e8; cursor: pointer; object-fit: cover; }
+
+        /* Course card */
+        .course-card { background: #f9f9f9; border: 1px solid #e8e8e8; border-radius: 10px; padding: 16px; margin-top: 10px; }
+        .course-card h4 { font-size: 16px; color: #1a1a1a; margin-bottom: 10px; }
+        .course-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 13px; color: #666; margin-bottom: 10px; }
+        .course-meta span { display: flex; align-items: center; gap: 4px; }
+        .course-desc { font-size: 13px; color: #555; line-height: 1.6; margin-bottom: 10px; }
+        .course-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+        .course-tags .tag { padding: 3px 10px; background: #e6f4ff; color: #1677ff; border-radius: 12px; font-size: 11px; }
+        .course-prereq { font-size: 12px; color: #999; }
+
+        /* Input area */
+        .input-area { padding: 16px 24px 20px; background: #fff; border-top: 1px solid #e8e8e8; }
+        .input-wrapper { display: flex; gap: 10px; align-items: flex-end; }
+        .input-wrapper textarea { flex: 1; padding: 10px 14px; border: 1px solid #d9d9d9; border-radius: 8px; font-size: 14px; resize: none; outline: none; font-family: inherit; line-height: 1.5; max-height: 120px; transition: border-color 0.2s; }
+        .input-wrapper textarea:focus { border-color: #1677ff; box-shadow: 0 0 0 2px rgba(22,119,255,0.1); }
+        .btn-send { padding: 10px 20px; background: #1677ff; color: #fff; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; white-space: nowrap; transition: background 0.2s; }
+        .btn-send:hover { background: #0958d9; }
+        .btn-send:disabled { background: #bfbfbf; cursor: not-allowed; }
+        .input-hint { font-size: 12px; color: #bbb; margin-top: 8px; padding-left: 4px; }
+
+        /* Loading animation */
+        .typing-indicator { display: flex; gap: 4px; padding: 4px 0; }
+        .typing-indicator span { width: 6px; height: 6px; background: #bbb; border-radius: 50%; animation: typing 1.4s infinite; }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #d9d9d9; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #bbb; }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="navbar-brand"><span>📚</span> 智能教育知识库</div>
+        <div class="navbar-links">
+            <a href="index.html" class="active">智能问答</a>
+            <a href="courses.html">课程介绍</a>
+            <a href="resources.html">资源管理</a>
+            <a href="dashboard.html">知识库概览</a>
+        </div>
+    </nav>
+
+    <!-- Main layout -->
+    <div class="main-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <button class="btn-new-chat" onclick="newSession()">＋ 新建会话</button>
+            </div>
+            <div class="sidebar-label">最近会话</div>
+            <div class="session-list" id="sessionList"></div>
+            <div class="sidebar-footer">
+                <button class="btn-clear" onclick="clearAllSessions()">清空全部</button>
+            </div>
+        </aside>
+
+        <!-- Chat container -->
+        <div class="chat-container">
+            <div class="messages-area" id="messagesArea">
+                <!-- Welcome state -->
+                <div class="welcome-state" id="welcomeState">
+                    <div class="welcome-icon">📚</div>
+                    <div class="welcome-title">欢迎使用智能教育知识库</div>
+                    <div class="welcome-subtitle">你可以问我:</div>
+                    <div class="welcome-suggestions">
+                        <div class="suggestion" onclick="useSuggestion('Python基础入门讲什么?')">· Python基础入门讲什么?</div>
+                        <div class="suggestion" onclick="useSuggestion('什么是梯度下降?')">· 什么是梯度下降?</div>
+                        <div class="suggestion" onclick="useSuggestion('第3章练习题第2题怎么做?')">· 第3章练习题第2题怎么做?</div>
+                        <div class="suggestion" onclick="useSuggestion('项目里Milvus怎么配置?')">· 项目里Milvus怎么配置?</div>
+                    </div>
+                    <div class="query-types">
+                        <span class="query-type-tag" onclick="setQueryType('课程介绍')">课程介绍</span>
+                        <span class="query-type-tag" onclick="setQueryType('内容检索')">内容检索</span>
+                        <span class="query-type-tag" onclick="setQueryType('题目问答')">题目问答</span>
+                        <span class="query-type-tag" onclick="setQueryType('项目问答')">项目问答</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input area -->
+            <div class="input-area">
+                <div class="input-wrapper">
+                    <textarea id="queryInput" rows="1" placeholder="请输入问题..." onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+                    <button class="btn-send" id="btnSend" onclick="sendMessage()">发送 ▶</button>
+                </div>
+                <div class="input-hint">提示: 支持多轮追问，系统会结合上下文</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        const API_BASE = 'http://127.0.0.1:8080';
+        let currentSessionId = null;
+        let isStreaming = false;
+
+        // --- Session management ---
+        function getSessions() {
+            try { return JSON.parse(localStorage.getItem('kb_sessions') || '[]'); } catch { return []; }
+        }
+        function saveSessions(sessions) {
+            localStorage.setItem('kb_sessions', JSON.stringify(sessions));
+        }
+        function getSessionMessages(id) {
+            try { return JSON.parse(localStorage.getItem('kb_session_' + id) || '[]'); } catch { return []; }
+        }
+        function saveSessionMessages(id, messages) {
+            localStorage.setItem('kb_session_' + id, JSON.stringify(messages));
+        }
+        function genId() { return 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8); }
+
+        function renderSessionList() {
+            const list = document.getElementById('sessionList');
+            const sessions = getSessions();
+            list.innerHTML = '';
+            sessions.forEach(s => {
+                const div = document.createElement('div');
+                div.className = 'session-item' + (s.id === currentSessionId ? ' active' : '');
+                const dotClass = s.id === currentSessionId ? 'session-dot' : 'session-dot inactive';
+                div.innerHTML = `<div class="session-title"><span class="${dotClass}"></span>${s.title}</div><div class="session-time">${s.createdAt || ''}</div>`;
+                div.onclick = () => switchSession(s.id);
+                list.appendChild(div);
+            });
+        }
+
+        function newSession() {
+            const id = genId();
+            const now = new Date();
+            const timeStr = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+            const sessions = getSessions();
+            sessions.unshift({ id, title: '新会话', createdAt: timeStr });
+            saveSessions(sessions);
+            currentSessionId = id;
+            saveSessionMessages(id, []);
+            renderSessionList();
+            renderMessages();
+        }
+
+        function switchSession(id) {
+            currentSessionId = id;
+            renderSessionList();
+            renderMessages();
+        }
+
+        function clearAllSessions() {
+            if (!confirm('确定要清空所有会话吗？')) return;
+            const sessions = getSessions();
+            sessions.forEach(s => localStorage.removeItem('kb_session_' + s.id));
+            localStorage.setItem('kb_sessions', '[]');
+            currentSessionId = null;
+            renderSessionList();
+            renderMessages();
+        }
+
+        // --- Messages rendering ---
+        function renderMessages() {
+            const area = document.getElementById('messagesArea');
+            const welcome = document.getElementById('welcomeState');
+            if (!currentSessionId) {
+                area.innerHTML = '';
+                area.appendChild(welcome);
+                welcome.style.display = 'flex';
+                return;
+            }
+            const messages = getSessionMessages(currentSessionId);
+            if (messages.length === 0) {
+                area.innerHTML = '';
+                area.appendChild(welcome);
+                welcome.style.display = 'flex';
+                return;
+            }
+            welcome.style.display = 'none';
+            area.innerHTML = '';
+            messages.forEach(msg => {
+                area.appendChild(createMessageEl(msg));
+            });
+            scrollToBottom();
+        }
+
+        function createMessageEl(msg) {
+            const div = document.createElement('div');
+            div.className = 'message ' + (msg.role === 'user' ? 'user' : 'system');
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble';
+            if (msg.role === 'user') {
+                bubble.textContent = msg.content;
+            } else {
+                bubble.innerHTML = buildSystemContent(msg);
+            }
+            div.appendChild(bubble);
+            return div;
+        }
+
+        function buildSystemContent(msg) {
+            let html = '';
+            // Progress
+            if (msg.progress && msg.progress.length > 0) {
+                html += '<div class="retrieval-progress">';
+                msg.progress.forEach(p => {
+                    html += `<div class="progress-step">${p.icon || '○'} ${p.text}</div>`;
+                });
+                if (msg.queryType || msg.subject) {
+                    html += `<div class="progress-meta">`;
+                    if (msg.queryType) html += `识别为: [${msg.queryType}] `;
+                    if (msg.subject) html += `主体: [${msg.subject}]`;
+                    html += `</div>`;
+                }
+                html += '</div>';
+            }
+            // Answer
+            if (msg.content) {
+                html += '<div class="answer-text">' + escapeHtml(msg.content) + '</div>';
+            }
+            // Structured answer for 题目问答
+            if (msg.structured) {
+                const s = msg.structured;
+                if (s.answer) html += `<div class="answer-label">【答案】</div><div>${escapeHtml(s.answer)}</div>`;
+                if (s.explanation) html += `<div class="answer-label">【解析】</div><div>${escapeHtml(s.explanation)}</div>`;
+                if (s.knowledge) html += `<div class="answer-label">【知识点】</div><div>${escapeHtml(s.knowledge)}</div>`;
+                if (s.extrapolation) html += `<div class="answer-label">【举一反三】</div><div>${escapeHtml(s.extrapolation)}</div>`;
+            }
+            // Course card
+            if (msg.course) {
+                const c = msg.course;
+                html += `<div class="course-card">
+                    <h4>${escapeHtml(c.name || '')}</h4>
+                    <div class="course-meta">
+                        <span>方向: ${escapeHtml(c.direction || '')}</span>
+                        <span>讲师: ${escapeHtml(c.instructor || '')}</span>
+                        <span>课时: ${escapeHtml(c.hours || '')}</span>
+                        <span>难度: ${escapeHtml(c.difficulty || '')}</span>
+                    </div>
+                    ${c.description ? `<div class="course-desc">${escapeHtml(c.description)}</div>` : ''}
+                    ${c.tags && c.tags.length ? `<div class="course-tags">${c.tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+                    ${c.prerequisites ? `<div class="course-prereq">先修课程: ${escapeHtml(c.prerequisites)}</div>` : ''}
+                </div>`;
+            }
+            // Images
+            if (msg.images && msg.images.length > 0) {
+                html += '<div class="images-area">';
+                msg.images.forEach(img => {
+                    html += `<img src="${escapeHtml(img)}" alt="引用图片" onclick="window.open(this.src)">`;
+                });
+                html += '</div>';
+            }
+            // Sources
+            if (msg.sources && msg.sources.length > 0) {
+                html += '<div class="sources-area"><div class="sources-title">📄 引用来源</div>';
+                msg.sources.forEach(src => {
+                    html += `<div class="source-item"><span class="source-icon">📄</span> ${escapeHtml(typeof src === 'string' ? src : (src.file || '') + (src.section ? ' > ' + src.section : ''))}</div>`;
+                });
+                html += '</div>';
+            }
+            // Typing indicator
+            if (msg.streaming) {
+                html += '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+            }
+            return html;
+        }
+
+        function escapeHtml(text) {
+            const d = document.createElement('div');
+            d.textContent = text || '';
+            return d.innerHTML;
+        }
+
+        function scrollToBottom() {
+            const area = document.getElementById('messagesArea');
+            area.scrollTop = area.scrollHeight;
+        }
+
+        // --- Sending ---
+        function sendMessage() {
+            const input = document.getElementById('queryInput');
+            const query = input.value.trim();
+            if (!query || isStreaming) return;
+            if (!currentSessionId) newSession();
+
+            input.value = '';
+            autoResize(input);
+
+            // Save user message
+            const messages = getSessionMessages(currentSessionId);
+            messages.push({ role: 'user', content: query });
+            // Update session title
+            const sessions = getSessions();
+            const session = sessions.find(s => s.id === currentSessionId);
+            if (session && session.title === '新会话') {
+                session.title = query.slice(0, 20);
+                saveSessions(sessions);
+                renderSessionList();
+            }
+
+            // Create system placeholder
+            const sysMsg = { role: 'system', content: '', streaming: true, progress: [], sources: [], images: [] };
+            messages.push(sysMsg);
+            saveSessionMessages(currentSessionId, messages);
+            renderMessages();
+            scrollToBottom();
+
+            isStreaming = true;
+            document.getElementById('btnSend').disabled = true;
+
+            // SSE call
+            if (typeof sseQuery === 'function') {
+                sseQuery(query, currentSessionId, {
+                    onProgress: (data) => {
+                        const msgs = getSessionMessages(currentSessionId);
+                        const last = msgs[msgs.length - 1];
+                        if (last && last.role === 'system') {
+                            if (!last.progress) last.progress = [];
+                            const icon = data.status === 'done' ? '✅' : data.status === 'running' ? '🔄' : '○';
+                            last.progress.push({ icon, text: data.message || data.text || '' });
+                            if (data.query_type) last.queryType = data.query_type;
+                            if (data.subject) last.subject = data.subject;
+                            saveSessionMessages(currentSessionId, msgs);
+                            renderMessages();
+                        }
+                    },
+                    onAnswer: (data) => {
+                        const msgs = getSessionMessages(currentSessionId);
+                        const last = msgs[msgs.length - 1];
+                        if (last && last.role === 'system') {
+                            last.content = (last.content || '') + (data.text || data.content || data.delta || '');
+                            // Handle structured fields
+                            if (data.answer || data.explanation || data.knowledge || data.extrapolation) {
+                                if (!last.structured) last.structured = {};
+                                if (data.answer) last.structured.answer = data.answer;
+                                if (data.explanation) last.structured.explanation = data.explanation;
+                                if (data.knowledge) last.structured.knowledge = data.knowledge;
+                                if (data.extrapolation) last.structured.extrapolation = data.extrapolation;
+                            }
+                            // Handle course card
+                            if (data.course) last.course = data.course;
+                            saveSessionMessages(currentSessionId, msgs);
+                            renderMessages();
+                        }
+                    },
+                    onSources: (data) => {
+                        const msgs = getSessionMessages(currentSessionId);
+                        const last = msgs[msgs.length - 1];
+                        if (last && last.role === 'system') {
+                            last.sources = data.sources || data;
+                            saveSessionMessages(currentSessionId, msgs);
+                            renderMessages();
+                        }
+                    },
+                    onImages: (data) => {
+                        const msgs = getSessionMessages(currentSessionId);
+                        const last = msgs[msgs.length - 1];
+                        if (last && last.role === 'system') {
+                            last.images = data.images || data;
+                            saveSessionMessages(currentSessionId, msgs);
+                            renderMessages();
+                        }
+                    },
+                    onDone: () => {
+                        finishStreaming();
+                    },
+                    onError: (err) => {
+                        const msgs = getSessionMessages(currentSessionId);
+                        const last = msgs[msgs.length - 1];
+                        if (last && last.role === 'system') {
+                            last.content = (last.content || '') + '\n\n⚠️ 请求出错: ' + (err.message || err.error || '未知错误');
+                            saveSessionMessages(currentSessionId, msgs);
+                            renderMessages();
+                        }
+                        finishStreaming();
+                    }
+                });
+            } else {
+                // Fallback: simple fetch
+                fallbackFetch(query);
+            }
+        }
+
+        function finishStreaming() {
+            isStreaming = false;
+            document.getElementById('btnSend').disabled = false;
+            const msgs = getSessionMessages(currentSessionId);
+            const last = msgs[msgs.length - 1];
+            if (last && last.role === 'system') {
+                last.streaming = false;
+                saveSessionMessages(currentSessionId, msgs);
+                renderMessages();
+            }
+        }
+
+        async function fallbackFetch(query) {
+            try {
+                const resp = await fetch(`${API_BASE}/api/chat/query`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query, session_id: currentSessionId })
+                });
+                const data = await resp.json();
+                const msgs = getSessionMessages(currentSessionId);
+                const last = msgs[msgs.length - 1];
+                if (last && last.role === 'system') {
+                    last.streaming = false;
+                    last.content = data.answer || data.content || JSON.stringify(data);
+                    if (data.sources) last.sources = data.sources;
+                    if (data.images) last.images = data.images;
+                    if (data.course) last.course = data.course;
+                    saveSessionMessages(currentSessionId, msgs);
+                    renderMessages();
+                }
+            } catch (err) {
+                const msgs = getSessionMessages(currentSessionId);
+                const last = msgs[msgs.length - 1];
+                if (last && last.role === 'system') {
+                    last.streaming = false;
+                    last.content = '⚠️ 请求出错: ' + err.message;
+                    saveSessionMessages(currentSessionId, msgs);
+                    renderMessages();
+                }
+            }
+            isStreaming = false;
+            document.getElementById('btnSend').disabled = false;
+        }
+
+        // --- UI helpers ---
+        function handleKey(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+        function autoResize(el) {
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+        }
+        function useSuggestion(text) {
+            document.getElementById('queryInput').value = text;
+            sendMessage();
+        }
+        function setQueryType(type) {
+            document.getElementById('queryInput').value = type + ': ';
+            document.getElementById('queryInput').focus();
+        }
+
+        // --- Init ---
+        renderSessionList();
+        // Auto-create session if none exist
+        if (getSessions().length === 0) {
+            // Just show welcome
+        }
+    </script>
+</body>
+</html>

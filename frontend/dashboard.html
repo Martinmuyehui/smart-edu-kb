@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>知识库概览 - 掌柜智库</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .nav-links { display: flex; gap: 20px; list-style: none; margin: 0; padding: 0; }
+        .nav-links a { text-decoration: none; color: #666; padding: 8px 16px; border-radius: 6px; transition: all 0.2s; }
+        .nav-links a.active { background: #1a73e8; color: #fff; }
+        .nav-links a:hover:not(.active) { background: #f0f0f0; }
+        .navbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.06); position: sticky; top: 0; z-index: 100; }
+        .navbar-brand { font-size: 20px; font-weight: 700; color: #1a73e8; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+        .page-title { font-size: 24px; font-weight: 700; margin-bottom: 24px; }
+        .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); text-align: center; }
+        .stat-card .icon { font-size: 32px; }
+        .stat-card .value { font-size: 32px; font-weight: 700; color: #1a73e8; margin: 8px 0 4px; }
+        .stat-card .label { font-size: 14px; color: #888; }
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+        .card { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 24px; }
+        .card-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; color: #333; }
+        .bar-row { display: flex; align-items: center; margin-bottom: 12px; }
+        .bar-label { width: 90px; font-size: 13px; color: #555; flex-shrink: 0; }
+        .bar-track { flex: 1; height: 22px; background: #f0f0f0; border-radius: 4px; overflow: hidden; margin: 0 10px; }
+        .bar-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+        .bar-count { width: 40px; text-align: right; font-size: 13px; font-weight: 600; color: #333; }
+        .rank-list { list-style: none; padding: 0; margin: 0; }
+        .rank-item { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid #f0f0f0; }
+        .rank-item:last-child { border-bottom: none; }
+        .rank-num { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; margin-right: 12px; background: #eee; color: #666; }
+        .rank-num.gold { background: #ffd700; color: #fff; }
+        .rank-num.silver { background: #c0c0c0; color: #fff; }
+        .rank-num.bronze { background: #cd7f32; color: #fff; }
+        .rank-name { flex: 1; font-size: 14px; }
+        .rank-count { font-size: 13px; color: #888; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px 12px; text-align: left; font-size: 13px; border-bottom: 1px solid #f0f0f0; }
+        th { color: #888; font-weight: 600; }
+        .status-done { color: #34a853; }
+        .status-fail { color: #ea4335; }
+        .storage-line { margin-top: 12px; font-size: 13px; color: #888; text-align: right; }
+        .loading { text-align: center; padding: 60px; color: #aaa; font-size: 16px; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand">🎓 掌柜智库</div>
+        <ul class="nav-links">
+            <li><a href="dashboard.html" class="active">知识库概览</a></li>
+            <li><a href="courses.html">课程管理</a></li>
+            <li><a href="search.html">知识检索</a></li>
+            <li><a href="import.html">数据导入</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <h1 class="page-title">📊 知识库概览</h1>
+
+        <div id="main-content">
+            <div class="loading">加载中...</div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        const TYPE_META = {
+            course:   { label: '课程资料', color: '#1a73e8' },
+            lecture:  { label: '教学讲义', color: '#34a853' },
+            project:  { label: '项目文档', color: '#fbbc04' },
+            question: { label: '题库资源', color: '#ea4335' }
+        };
+        const STAT_META = [
+            { key: 'total_courses',   icon: '📚', label: '课程总数' },
+            { key: 'total_resources', icon: '📄', label: '资源文件' },
+            { key: 'total_chunks',    icon: '🧩', label: '知识切片' },
+            { key: 'total_questions', icon: '📝', label: '题库题目' }
+        ];
+
+        async function init() {
+            try {
+                const data = await api.getStats();
+                render(data);
+            } catch (e) {
+                showToast('加载数据失败: ' + (e.message || e), 'error');
+                document.getElementById('main-content').innerHTML = '<div class="loading">加载失败，请刷新重试</div>';
+            }
+        }
+
+        function render(data) {
+            let html = '';
+
+            // Stats row
+            html += '<div class="stats-row">';
+            STAT_META.forEach(s => {
+                html += `<div class="stat-card"><div class="icon">${s.icon}</div><div class="value">${data[s.key] ?? 0}</div><div class="label">${s.label}</div></div>`;
+            });
+            html += '</div>';
+
+            // Two columns
+            html += '<div class="two-col">';
+
+            // Left column
+            html += '<div>';
+            // Resource type distribution
+            const typeEntries = Object.entries(TYPE_META);
+            const maxType = Math.max(...typeEntries.map(([k]) => data['resources_by_type_' + k] ?? data[k] ?? 0), 1);
+            html += '<div class="card"><div class="card-title">📂 按资源类型分布</div>';
+            typeEntries.forEach(([key, meta]) => {
+                const val = data['resources_by_type_' + key] ?? data[key] ?? 0;
+                const pct = (val / maxType * 100).toFixed(0);
+                html += `<div class="bar-row"><span class="bar-label">${meta.label}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${meta.color}"></div></div><span class="bar-count">${val}</span></div>`;
+            });
+            html += '</div>';
+
+            // Chunks by course
+            const chunksByCourse = data.chunks_by_course || [];
+            const maxChunk = Math.max(...chunksByCourse.map(c => c.chunk_count), 1);
+            html += '<div class="card"><div class="card-title">📦 按课程切片分布</div>';
+            chunksByCourse.forEach(c => {
+                const pct = (c.chunk_count / maxChunk * 100).toFixed(0);
+                html += `<div class="bar-row"><span class="bar-label" title="${c.course_name}">${truncate(c.course_name, 8)}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:#1a73e8"></div></div><span class="bar-count">${c.chunk_count}</span></div>`;
+            });
+            if (!chunksByCourse.length) html += '<div style="color:#aaa;font-size:13px">暂无数据</div>';
+            html += '</div>';
+            html += '</div>';
+
+            // Right column
+            html += '<div>';
+            const ranked = [...(data.chunks_by_course || [])].sort((a, b) => b.chunk_count - a.chunk_count);
+            html += '<div class="card"><div class="card-title">🏆 课程资源排行</div><ul class="rank-list">';
+            ranked.forEach((c, i) => {
+                let cls = '';
+                if (i === 0) cls = 'gold';
+                else if (i === 1) cls = 'silver';
+                else if (i === 2) cls = 'bronze';
+                html += `<li class="rank-item"><span class="rank-num ${cls}">${i + 1}</span><span class="rank-name">${c.course_name}</span><span class="rank-count">${c.chunk_count} 切片</span></li>`;
+            });
+            if (!ranked.length) html += '<li style="color:#aaa;font-size:13px;padding:12px 0">暂无数据</li>';
+            html += '</ul></div>';
+            html += '</div>';
+
+            html += '</div>'; // end two-col
+
+            // Recent imports table
+            const imports = data.recent_imports || [];
+            html += '<div class="card"><div class="card-title">📋 最近导入记录</div><div class="table-wrap"><table><thead><tr><th>时间</th><th>文件名</th><th>切片数</th><th>状态</th><th>耗时</th></tr></thead><tbody>';
+            imports.forEach(r => {
+                const statusCls = r.status === '完成' ? 'status-done' : 'status-fail';
+                html += `<tr><td>${formatTime(r.time)}</td><td>${r.filename}</td><td>${r.chunks}</td><td class="${statusCls}">${r.status}</td><td>${r.duration ?? '-'}</td></tr>`;
+            });
+            if (!imports.length) html += '<tr><td colspan="5" style="text-align:center;color:#aaa">暂无导入记录</td></tr>';
+            html += '</tbody></table></div>';
+
+            // Storage
+            const storageMB = data.storage_mb ?? 0;
+            html += `<div class="storage-line">存储用量: ${typeof formatSize === 'function' ? formatSize(storageMB * 1024 * 1024) : storageMB + ' MB'}</div>`;
+            html += '</div>';
+
+            document.getElementById('main-content').innerHTML = html;
+        }
+
+        function truncate(str, len) {
+            if (!str) return '';
+            return str.length > len ? str.slice(0, len) + '…' : str;
+        }
+
+        init();
+    </script>
+</body>
+</html>

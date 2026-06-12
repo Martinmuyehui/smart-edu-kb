@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>课程管理 - 教育智库</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css">
+    <style>
+        /* 课程卡片网格 */
+        .course-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+        @media (max-width: 900px) {
+            .course-grid { grid-template-columns: 1fr; }
+        }
+        .course-card {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,.08);
+            padding: 20px;
+            cursor: pointer;
+            transition: box-shadow .2s, transform .15s;
+        }
+        .course-card:hover {
+            box-shadow: 0 4px 16px rgba(0,0,0,.12);
+            transform: translateY(-2px);
+        }
+        .course-card .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .course-card .card-title i { color: #1a73e8; }
+        .course-card .card-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 10px;
+        }
+        .course-card .card-meta span { display: flex; align-items: center; gap: 4px; }
+        .course-card .card-stats {
+            display: flex;
+            gap: 16px;
+            padding-top: 10px;
+            border-top: 1px solid #f0f0f0;
+            font-size: 12px;
+            color: #666;
+        }
+        .course-card .card-stats span { display: flex; align-items: center; gap: 4px; }
+        .difficulty-stars { color: #fbbc04; letter-spacing: 1px; }
+        .difficulty-stars .empty { color: #ddd; }
+
+        /* 详情视图 */
+        .detail-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .detail-header .back-btn {
+            background: none; border: none; font-size: 18px; cursor: pointer;
+            color: #555; padding: 6px; border-radius: 6px; transition: all .2s;
+        }
+        .detail-header .back-btn:hover { background: #f0f5ff; color: #1a73e8; }
+        .detail-header h2 { flex: 1; font-size: 20px; font-weight: 600; }
+        .detail-header .actions { display: flex; gap: 8px; }
+
+        .detail-two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        @media (max-width: 900px) {
+            .detail-two-col { grid-template-columns: 1fr; }
+        }
+        .info-label { font-size: 13px; color: #888; margin-bottom: 4px; }
+        .info-value { font-size: 14px; color: #333; margin-bottom: 12px; }
+        .description-block { margin-bottom: 16px; }
+        .description-block h4 { font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #555; }
+        .description-block p { font-size: 14px; color: #555; line-height: 1.7; }
+
+        .topic-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+        .prereq-links { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+        .prereq-links a { cursor: pointer; }
+
+        /* 知识标签分布 */
+        .knowledge-bar-chart { margin-bottom: 16px; }
+        .kb-row { display: flex; align-items: center; margin-bottom: 6px; }
+        .kb-label { width: 100px; font-size: 12px; color: #555; text-align: right; padding-right: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .kb-bar-wrap { flex: 1; height: 20px; background: #f0f0f0; border-radius: 4px; overflow: hidden; }
+        .kb-bar { height: 100%; background: linear-gradient(90deg, #1a73e8, #4a90d9); border-radius: 4px; transition: width .5s ease; }
+        .kb-count { width: 40px; font-size: 12px; color: #888; text-align: right; padding-left: 8px; }
+
+        /* 创建/编辑模态框 */
+        .checkbox-list { display: flex; flex-wrap: wrap; gap: 8px; max-height: 120px; overflow-y: auto; padding: 4px 0; }
+        .checkbox-list label { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 400; cursor: pointer; }
+        .radio-stars { display: flex; gap: 4px; }
+        .radio-stars label { font-size: 22px; cursor: pointer; color: #ddd; transition: color .15s; }
+        .radio-stars label:hover, .radio-stars label.active { color: #fbbc04; }
+        .radio-stars input { display: none; }
+    </style>
+</head>
+<body>
+
+<!-- 导航栏 -->
+<nav class="navbar">
+    <div class="logo"><i class="ri-book-open-line"></i> 掌柜智库</div>
+    <div class="nav-links">
+        <a href="index.html"><i class="ri-dashboard-line"></i> 概览</a>
+        <a href="courses.html" class="active"><i class="ri-book-2-line"></i> 课程</a>
+        <a href="import.html"><i class="ri-upload-cloud-line"></i> 导入</a>
+        <a href="query.html"><i class="ri-search-line"></i> 问答</a>
+    </div>
+</nav>
+
+<div class="page-container">
+
+    <!-- ========== 列表视图 ========== -->
+    <div id="listView">
+        <div class="page-header">
+            <h2><i class="ri-book-2-line"></i> 课程管理</h2>
+            <div class="actions">
+                <button class="btn btn-primary" onclick="openCreateModal()"><i class="ri-add-line"></i> 创建新课程</button>
+            </div>
+        </div>
+
+        <!-- 筛选栏 -->
+        <div class="filter-bar">
+            <input class="search-input" id="searchInput" type="text" placeholder="搜索课程名称..." oninput="debounceLoad()">
+            <select id="directionFilter" onchange="loadCourses()">
+                <option value="">全部方向</option>
+            </select>
+            <select id="difficultyFilter" onchange="loadCourses()">
+                <option value="">全部难度</option>
+                <option value="1">★ 入门</option>
+                <option value="2">★★ 基础</option>
+                <option value="3">★★★ 中级</option>
+                <option value="4">★★★★ 高级</option>
+                <option value="5">★★★★★ 专家</option>
+            </select>
+        </div>
+
+        <!-- 课程卡片网格 -->
+        <div class="course-grid" id="courseGrid">
+            <div class="empty-state" style="grid-column:1/-1;">
+                <div class="empty-icon"><i class="ri-book-open-line"></i></div>
+                <p>暂无课程数据</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 详情视图 ========== -->
+    <div id="detailView" style="display:none;">
+        <div class="detail-header">
+            <button class="back-btn" onclick="showList()" title="返回列表"><i class="ri-arrow-left-line"></i></button>
+            <h2 id="detailTitle"></h2>
+            <div class="actions">
+                <button class="btn btn-outline" id="editBtn" onclick="openEditModal()"><i class="ri-edit-line"></i> 编辑</button>
+                <button class="btn btn-danger" id="deleteBtn" onclick="handleDelete()"><i class="ri-delete-bin-line"></i> 删除</button>
+            </div>
+        </div>
+
+        <!-- 基本信息 & 资源统计 -->
+        <div class="detail-two-col">
+            <div class="card">
+                <div class="card-header"><h3>基本信息</h3></div>
+                <div id="basicInfo"></div>
+            </div>
+            <div class="card">
+                <div class="card-header"><h3>资源统计</h3></div>
+                <div id="resourceStats"></div>
+            </div>
+        </div>
+
+        <!-- 课程描述 -->
+        <div class="card description-block" id="descCard" style="display:none;">
+            <h4>课程描述</h4>
+            <p id="descContent"></p>
+        </div>
+
+        <!-- 核心主题 -->
+        <div class="card" id="topicsCard" style="display:none;">
+            <div class="card-header"><h3>核心主题</h3></div>
+            <div class="topic-tags" id="topicsContainer"></div>
+        </div>
+
+        <!-- 先修课程 -->
+        <div class="card" id="prereqCard" style="display:none;">
+            <div class="card-header"><h3>先修课程</h3></div>
+            <div class="prereq-links" id="prereqContainer"></div>
+        </div>
+
+        <!-- 知识标签分布 -->
+        <div class="card" id="knowledgeCard" style="display:none;">
+            <div class="card-header"><h3>知识标签分布</h3></div>
+            <div class="knowledge-bar-chart" id="knowledgeChart"></div>
+        </div>
+
+        <!-- 资源列表 -->
+        <div class="card">
+            <div class="card-header"><h3>课程资源</h3></div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>资源名称</th>
+                            <th>类型</th>
+                            <th>大小</th>
+                            <th>更新时间</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resourcesTable">
+                        <tr><td colspan="4" style="text-align:center;color:#aaa;">暂无资源</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- 创建/编辑课程弹窗 -->
+<div class="modal-overlay" id="courseModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 id="modalTitle">创建课程</h3>
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="courseForm" onsubmit="return false;">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>课程ID <span style="color:#ea4335;">*</span></label>
+                        <input class="form-input" id="f_courseId" placeholder="如：CS101" required>
+                    </div>
+                    <div class="form-group">
+                        <label>课程名称 <span style="color:#ea4335;">*</span></label>
+                        <input class="form-input" id="f_name" placeholder="输入课程名称" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>所属方向 <span style="color:#ea4335;">*</span></label>
+                        <select class="form-select" id="f_direction" required>
+                            <option value="">请选择方向</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>授课讲师</label>
+                        <input class="form-input" id="f_instructor" placeholder="讲师姓名">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>课时</label>
+                        <input class="form-input" id="f_hours" type="number" min="0" placeholder="总课时数">
+                    </div>
+                    <div class="form-group">
+                        <label>难度等级</label>
+                        <div class="radio-stars" id="difficultyStars">
+                            <input type="radio" name="difficulty" id="diff1" value="1">
+                            <label for="diff1" data-v="1">★</label>
+                            <input type="radio" name="difficulty" id="diff2" value="2">
+                            <label for="diff2" data-v="2">★</label>
+                            <input type="radio" name="difficulty" id="diff3" value="3" checked>
+                            <label for="diff3" data-v="3" class="active">★</label>
+                            <input type="radio" name="difficulty" id="diff4" value="4">
+                            <label for="diff4" data-v="4">★</label>
+                            <input type="radio" name="difficulty" id="diff5" value="5">
+                            <label for="diff5" data-v="5">★</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>目标受众</label>
+                    <input class="form-input" id="f_audience" placeholder="如：本科生、研究生">
+                </div>
+                <div class="form-group">
+                    <label>课程描述</label>
+                    <textarea class="form-textarea" id="f_description" rows="3" placeholder="输入课程描述..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>核心主题（逗号分隔）</label>
+                    <input class="form-input" id="f_topics" placeholder="如：机器学习, 深度学习, 自然语言处理">
+                </div>
+                <div class="form-group">
+                    <label>先修课程</label>
+                    <div class="checkbox-list" id="prereqCheckboxes">
+                        <span style="color:#aaa;font-size:13px;">加载中...</span>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" onclick="closeModal()">取消</button>
+            <button class="btn btn-primary" id="submitBtn" onclick="handleSubmit()">保存</button>
+        </div>
+    </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+/* ========== 全局状态 ========== */
+let allCourses = [];
+let currentCourseId = null;
+let isEditing = false;
+let directions = new Set();
+let searchTimer = null;
+
+/* ========== 初始化 ========== */
+document.addEventListener('DOMContentLoaded', () => {
+    loadCourses();
+    initStarRating();
+});
+
+function debounceLoad() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(loadCourses, 300);
+}
+
+/* ========== 课程列表 ========== */
+async function loadCourses() {
+    const params = {};
+    const q = document.getElementById('searchInput').value.trim();
+    const dir = document.getElementById('directionFilter').value;
+    const diff = document.getElementById('difficultyFilter').value;
+    if (q) params.keyword = q;
+    if (dir) params.direction = dir;
+    if (diff) params.difficulty = diff;
+
+    const grid = document.getElementById('courseGrid');
+    try {
+        const data = await api.getCourses(params);
+        allCourses = Array.isArray(data) ? data : (data.items || data.list || []);
+        // 收集方向列表
+        directions.clear();
+        allCourses.forEach(c => { if (c.direction) directions.add(c.direction); });
+        updateDirectionFilter();
+        renderCourseGrid(allCourses);
+    } catch (e) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+            <div class="empty-icon"><i class="ri-error-warning-line"></i></div>
+            <p>加载失败：${escapeHtml(e.message)}</p>
+        </div>`;
+    }
+}
+
+function updateDirectionFilter() {
+    const sel = document.getElementById('directionFilter');
+    const current = sel.value;
+    const formSel = document.getElementById('f_direction');
+    const formCurrent = formSel.value;
+
+    // 更新列表筛选
+    sel.innerHTML = '<option value="">全部方向</option>';
+    // 更新表单下拉
+    formSel.innerHTML = '<option value="">请选择方向</option>';
+    [...directions].sort().forEach(d => {
+        sel.innerHTML += `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`;
+        formSel.innerHTML += `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`;
+    });
+    sel.value = current;
+    formSel.value = formCurrent;
+}
+
+function renderCourseGrid(courses) {
+    const grid = document.getElementById('courseGrid');
+    if (!courses.length) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+            <div class="empty-icon"><i class="ri-book-open-line"></i></div>
+            <p>暂无课程数据</p>
+        </div>`;
+        return;
+    }
+    grid.innerHTML = courses.map(c => `
+        <div class="course-card" onclick="showDetail('${c.course_id || c.id}')">
+            <div class="card-title">
+                <i class="ri-book-2-line"></i>
+                ${escapeHtml(c.name || c.course_name || '')}
+            </div>
+            <div class="card-meta">
+                ${c.direction ? `<span><i class="ri-folder-line"></i> ${escapeHtml(c.direction)}</span>` : ''}
+                ${c.instructor ? `<span><i class="ri-user-line"></i> ${escapeHtml(c.instructor)}</span>` : ''}
+                ${c.hours ? `<span><i class="ri-time-line"></i> ${c.hours}课时</span>` : ''}
+                <span class="difficulty-stars">${renderStars(c.difficulty || 0)}</span>
+            </div>
+            <div class="card-stats">
+                <span><i class="ri-file-text-line"></i> 资源 ${c.resource_count ?? c.resourceCount ?? 0}</span>
+                <span><i class="ri-scissors-line"></i> 切片 ${c.chunk_count ?? c.chunkCount ?? 0}</span>
+                <span><i class="ri-question-line"></i> 问题 ${c.question_count ?? c.questionCount ?? 0}</span>
+            </div>
+        </div>
+    `).join('');
+}
+
+function renderStars(n) {
+    let s = '';
+    for (let i = 1; i <= 5; i++) {
+        s += i <= n ? '★' : '<span class="empty">★</span>';
+    }
+    return s;
+}
+
+/* ========== 详情视图 ========== */
+async function showDetail(courseId) {
+    currentCourseId = courseId;
+    try {
+        const c = await api.getCourseDetail(courseId);
+        document.getElementById('listView').style.display = 'none';
+        document.getElementById('detailView').style.display = 'block';
+        document.getElementById('detailTitle').textContent = c.name || c.course_name || courseId;
+
+        // 基本信息
+        document.getElementById('basicInfo').innerHTML = `
+            <div class="info-label">课程ID</div>
+            <div class="info-value">${escapeHtml(c.course_id || c.id || '-')}</div>
+            <div class="info-label">所属方向</div>
+            <div class="info-value">${escapeHtml(c.direction || '-')}</div>
+            <div class="info-label">授课讲师</div>
+            <div class="info-value">${escapeHtml(c.instructor || '-')}</div>
+            <div class="info-label">课时</div>
+            <div class="info-value">${c.hours ?? '-'}</div>
+            <div class="info-label">难度等级</div>
+            <div class="info-value"><span class="difficulty-stars">${renderStars(c.difficulty || 0)}</span></div>
+            <div class="info-label">目标受众</div>
+            <div class="info-value">${escapeHtml(c.target_audience || c.targetAudience || '-')}</div>
+        `;
+
+        // 资源统计
+        const rc = c.resource_count ?? c.resourceCount ?? 0;
+        const cc = c.chunk_count ?? c.chunkCount ?? 0;
+        const qc = c.question_count ?? c.questionCount ?? 0;
+        document.getElementById('resourceStats').innerHTML = `
+            <div style="display:flex;gap:20px;flex-wrap:wrap;">
+                <div style="text-align:center;flex:1;min-width:80px;">
+                    <div style="font-size:32px;font-weight:700;color:#1a73e8;">${rc}</div>
+                    <div style="font-size:13px;color:#888;margin-top:4px;">资源数</div>
+                </div>
+                <div style="text-align:center;flex:1;min-width:80px;">
+                    <div style="font-size:32px;font-weight:700;color:#34a853;">${cc}</div>
+                    <div style="font-size:13px;color:#888;margin-top:4px;">切片数</div>
+                </div>
+                <div style="text-align:center;flex:1;min-width:80px;">
+                    <div style="font-size:32px;font-weight:700;color:#e37400;">${qc}</div>
+                    <div style="font-size:13px;color:#888;margin-top:4px;">问题数</div>
+                </div>
+            </div>
+        `;
+
+        // 描述
+        const desc = c.description || '';
+        const descCard = document.getElementById('descCard');
+        if (desc) {
+            descCard.style.display = 'block';
+            document.getElementById('descContent').textContent = desc;
+        } else {
+            descCard.style.display = 'none';
+        }
+
+        // 核心主题
+        const topics = c.core_topics || c.coreTopics || [];
+        const topicsCard = document.getElementById('topicsCard');
+        if (topics.length) {
+            topicsCard.style.display = 'block';
+            document.getElementById('topicsContainer').innerHTML = topics.map(t =>
+                `<span class="tag tag-blue">${escapeHtml(t)}</span>`
+            ).join('');
+        } else {
+            topicsCard.style.display = 'none';
+        }
+
+        // 先修课程
+        const prereqs = c.prerequisites || [];
+        const prereqCard = document.getElementById('prereqCard');
+        if (prereqs.length) {
+            prereqCard.style.display = 'block';
+            document.getElementById('prereqContainer').innerHTML = prereqs.map(p => {
+                if (typeof p === 'object') {
+                    return `<a class="tag tag-green" onclick="showDetail('${p.course_id || p.id}')">${escapeHtml(p.name || p.course_id)}</a>`;
+                }
+                return `<a class="tag tag-green" onclick="showDetail('${p}')">${escapeHtml(p)}</a>`;
+            }).join('');
+        } else {
+            prereqCard.style.display = 'none';
+        }
+
+        // 知识标签分布
+        const kTags = c.knowledge_tags || c.knowledgeTags || {};
+        const knowledgeCard = document.getElementById('knowledgeCard');
+        const entries = typeof kTags === 'object' ? Object.entries(kTags) : [];
+        if (entries.length) {
+            knowledgeCard.style.display = 'block';
+            const maxVal = Math.max(...entries.map(e => e[1]), 1);
+            document.getElementById('knowledgeChart').innerHTML = entries.map(([label, count]) => `
+                <div class="kb-row">
+                    <div class="kb-label" title="${escapeHtml(label)}">${escapeHtml(label)}</div>
+                    <div class="kb-bar-wrap"><div class="kb-bar" style="width:${(count / maxVal * 100).toFixed(1)}%"></div></div>
+                    <div class="kb-count">${count}</div>
+                </div>
+            `).join('');
+        } else {
+            knowledgeCard.style.display = 'none';
+        }
+
+        // 资源列表
+        const resources = c.resources || [];
+        const tbody = document.getElementById('resourcesTable');
+        if (resources.length) {
+            tbody.innerHTML = resources.map(r => `
+                <tr>
+                    <td>${escapeHtml(r.name || r.filename || '-')}</td>
+                    <td><span class="tag tag-gray">${escapeHtml(r.type || r.file_type || '-')}</span></td>
+                    <td>${r.size ? formatSize(r.size) : '-'}</td>
+                    <td>${formatTime(r.updated_at || r.updatedAt || r.created_at || r.createdAt)}</td>
+                </tr>
+            `).join('');
+        } else {
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#aaa;">暂无资源</td></tr>';
+        }
+
+    } catch (e) {
+        showToast('加载课程详情失败：' + e.message, 'error');
+    }
+}
+
+function showList() {
+    document.getElementById('detailView').style.display = 'none';
+    document.getElementById('listView').style.display = 'block';
+    currentCourseId = null;
+    loadCourses();
+}
+
+/* ========== 创建/编辑弹窗 ========== */
+function openCreateModal() {
+    isEditing = false;
+    document.getElementById('modalTitle').textContent = '创建课程';
+    resetForm();
+    loadPrereqCheckboxes();
+    document.getElementById('f_courseId').disabled = false;
+    document.getElementById('courseModal').classList.add('show');
+}
+
+async function openEditModal() {
+    if (!currentCourseId) return;
+    isEditing = true;
+    document.getElementById('modalTitle').textContent = '编辑课程';
+    resetForm();
+    document.getElementById('f_courseId').disabled = true;
+
+    try {
+        const c = await api.getCourseDetail(currentCourseId);
+        document.getElementById('f_courseId').value = c.course_id || c.id || '';
+        document.getElementById('f_name').value = c.name || c.course_name || '';
+        document.getElementById('f_direction').value = c.direction || '';
+        document.getElementById('f_instructor').value = c.instructor || '';
+        document.getElementById('f_hours').value = c.hours || '';
+        document.getElementById('f_audience').value = c.target_audience || c.targetAudience || '';
+        document.getElementById('f_description').value = c.description || '';
+        const topics = c.core_topics || c.coreTopics || [];
+        document.getElementById('f_topics').value = topics.join(', ');
+
+        // 设置难度
+        const diff = c.difficulty || 3;
+        setStarRating(diff);
+
+        // 加载先修课程复选框并勾选
+        await loadPrereqCheckboxes();
+        const prereqs = c.prerequisites || [];
+        const prereqIds = prereqs.map(p => typeof p === 'object' ? (p.course_id || p.id) : p);
+        document.querySelectorAll('#prereqCheckboxes input[type=checkbox]').forEach(cb => {
+            cb.checked = prereqIds.includes(cb.value);
+        });
+
+        document.getElementById('courseModal').classList.add('show');
+    } catch (e) {
+        showToast('加载课程信息失败：' + e.message, 'error');
+    }
+}
+
+function closeModal() {
+    document.getElementById('courseModal').classList.remove('show');
+}
+
+function resetForm() {
+    document.getElementById('f_courseId').value = '';
+    document.getElementById('f_name').value = '';
+    document.getElementById('f_direction').value = '';
+    document.getElementById('f_instructor').value = '';
+    document.getElementById('f_hours').value = '';
+    document.getElementById('f_audience').value = '';
+    document.getElementById('f_description').value = '';
+    document.getElementById('f_topics').value = '';
+    setStarRating(3);
+}
+
+/* 星级评分交互 */
+function initStarRating() {
+    const container = document.getElementById('difficultyStars');
+    container.querySelectorAll('label').forEach(label => {
+        label.addEventListener('click', () => {
+            const v = parseInt(label.dataset.v);
+            setStarRating(v);
+        });
+    });
+}
+
+function setStarRating(v) {
+    document.getElementById('difficultyStars').querySelectorAll('label').forEach(label => {
+        const lv = parseInt(label.dataset.v);
+        const radio = document.getElementById('diff' + lv);
+        radio.checked = lv === v;
+        label.classList.toggle('active', lv <= v);
+    });
+}
+
+function getStarRating() {
+    const checked = document.querySelector('#difficultyStars input:checked');
+    return checked ? parseInt(checked.value) : 3;
+}
+
+/* 先修课程复选框 */
+async function loadPrereqCheckboxes() {
+    const container = document.getElementById('prereqCheckboxes');
+    try {
+        const data = await api.getCourses({});
+        const courses = Array.isArray(data) ? data : (data.items || data.list || []);
+        if (!courses.length) {
+            container.innerHTML = '<span style="color:#aaa;font-size:13px;">暂无可选课程</span>';
+            return;
+        }
+        container.innerHTML = courses.map(c => {
+            const id = c.course_id || c.id;
+            const name = c.name || c.course_name || id;
+            return `<label><input type="checkbox" value="${escapeHtml(id)}"> ${escapeHtml(name)}</label>`;
+        }).join('');
+    } catch (e) {
+        container.innerHTML = '<span style="color:#ea4335;font-size:13px;">加载失败</span>';
+    }
+}
+
+/* 提交 */
+async function handleSubmit() {
+    const courseId = document.getElementById('f_courseId').value.trim();
+    const name = document.getElementById('f_name').value.trim();
+    const direction = document.getElementById('f_direction').value;
+
+    if (!courseId) { showToast('请输入课程ID', 'error'); return; }
+    if (!name) { showToast('请输入课程名称', 'error'); return; }
+    if (!direction) { showToast('请选择所属方向', 'error'); return; }
+
+    const topicsRaw = document.getElementById('f_topics').value.trim();
+    const coreTopics = topicsRaw ? topicsRaw.split(/[,，]/).map(s => s.trim()).filter(Boolean) : [];
+
+    const prereqCheckboxes = document.querySelectorAll('#prereqCheckboxes input[type=checkbox]:checked');
+    const prerequisites = [...prereqCheckboxes].map(cb => cb.value);
+
+    const body = {
+        course_id: courseId,
+        name,
+        direction,
+        instructor: document.getElementById('f_instructor').value.trim(),
+        hours: parseInt(document.getElementById('f_hours').value) || 0,
+        difficulty: getStarRating(),
+        target_audience: document.getElementById('f_audience').value.trim(),
+        description: document.getElementById('f_description').value.trim(),
+        core_topics: coreTopics,
+        prerequisites
+    };
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> 保存中...';
+
+    try {
+        if (isEditing) {
+            await api.updateCourse(currentCourseId, body);
+            showToast('课程更新成功', 'success');
+        } else {
+            await api.createCourse(body);
+            showToast('课程创建成功', 'success');
+        }
+        closeModal();
+        if (isEditing && currentCourseId) {
+            showDetail(currentCourseId);
+        } else {
+            loadCourses();
+        }
+    } catch (e) {
+        showToast('保存失败：' + e.message, 'error');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = '保存';
+    }
+}
+
+/* 删除 */
+async function handleDelete() {
+    if (!currentCourseId) return;
+    if (!confirm('确定要删除该课程吗？此操作不可恢复。')) return;
+    try {
+        await api.deleteCourse(currentCourseId);
+        showToast('课程已删除', 'success');
+        showList();
+    } catch (e) {
+        showToast('删除失败：' + e.message, 'error');
+    }
+}
+
+/* 点击遮罩关闭弹窗 */
+document.getElementById('courseModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+});
+</script>
+</body>
+</html>
